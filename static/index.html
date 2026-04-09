@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Dynamic Currency Converter API - Convert card transactions across currencies using BIN lookup and live exchange rates">
+    <title>DCC — Dynamic Currency Converter</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <!-- ═══ Animated Background ═══ -->
+    <div class="bg-grid"></div>
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+    <div class="bg-glow bg-glow-3"></div>
+
+    <!-- ═══ Header ═══ -->
+    <header class="header">
+        <div class="header-inner">
+            <div class="logo">
+                <div class="logo-icon">
+                    <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                        <circle cx="14" cy="14" r="12" stroke="url(#grad)" stroke-width="2.5"/>
+                        <path d="M9 14h10M14 9v10" stroke="url(#grad)" stroke-width="2" stroke-linecap="round"/>
+                        <path d="M10 10l8 8M18 10l-8 8" stroke="url(#grad)" stroke-width="1.2" stroke-linecap="round" opacity="0.4"/>
+                        <defs><linearGradient id="grad" x1="0" y1="0" x2="28" y2="28"><stop stop-color="#6366f1"/><stop offset="1" stop-color="#06b6d4"/></linearGradient></defs>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="logo-text">DCC</h1>
+                    <span class="logo-sub">Dynamic Currency Converter</span>
+                </div>
+            </div>
+            <div class="header-actions">
+                <span class="status-badge" id="statusBadge">
+                    <span class="status-dot"></span>
+                    Connecting…
+                </span>
+                <span class="version-badge">v1.0.0</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- ═══ Main Content ═══ -->
+    <main class="main">
+        <!-- ── Stats Bar ── -->
+        <section class="stats-bar" id="statsBar">
+            <div class="stat-card">
+                <div class="stat-value" id="statBins">—</div>
+                <div class="stat-label">BIN Entries</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="statCountries">—</div>
+                <div class="stat-label">Countries</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="statBrands">—</div>
+                <div class="stat-label">Card Networks</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="statUptime">—</div>
+                <div class="stat-label">Uptime</div>
+            </div>
+        </section>
+
+        <!-- ── Tab Navigation ── -->
+        <nav class="tab-nav">
+            <button class="tab-btn active" data-tab="transaction" id="tabTransaction">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+                Process Transaction
+            </button>
+            <button class="tab-btn" data-tab="bin-lookup" id="tabBinLookup">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                BIN Lookup
+            </button>
+            <button class="tab-btn" data-tab="exchange" id="tabExchange">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>
+                Exchange Rates
+            </button>
+            <button class="tab-btn" data-tab="docs" id="tabDocs">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                API Docs
+            </button>
+        </nav>
+
+        <!-- ════════════════════════════════════════════════════════ -->
+        <!-- TAB: Process Transaction                                -->
+        <!-- ════════════════════════════════════════════════════════ -->
+        <section class="tab-panel active" id="panelTransaction">
+            <div class="panel-grid">
+                <div class="form-card">
+                    <h2 class="card-title">Process DCC Transaction</h2>
+                    <p class="card-desc">Enter card details and transaction info to check DCC eligibility and convert currencies.</p>
+
+                    <form id="dccForm" autocomplete="off">
+                        <div class="field">
+                            <label for="cardNumber">Card Number</label>
+                            <div class="input-wrap">
+                                <input type="text" id="cardNumber" placeholder="4250 0100 0000 1234" maxlength="23" required>
+                                <span class="input-icon" id="cardBrand"></span>
+                            </div>
+                            <span class="field-hint">Visa or Mastercard only. No Amex, Maestro, RuPay, or Prepaid.</span>
+                        </div>
+
+                        <div class="field-row">
+                            <div class="field">
+                                <label for="txnAmount">Transaction Amount</label>
+                                <input type="number" id="txnAmount" placeholder="100.00" step="0.01" min="0.01" required>
+                            </div>
+                            <div class="field">
+                                <label for="txnCurrency">Local Currency</label>
+                                <select id="txnCurrency" required>
+                                    <option value="USD">USD — US Dollar</option>
+                                    <option value="EUR">EUR — Euro</option>
+                                    <option value="GBP">GBP — British Pound</option>
+                                    <option value="JPY">JPY — Japanese Yen</option>
+                                    <option value="AUD">AUD — Australian Dollar</option>
+                                    <option value="CAD">CAD — Canadian Dollar</option>
+                                    <option value="CHF">CHF — Swiss Franc</option>
+                                    <option value="CNY">CNY — Chinese Yuan</option>
+                                    <option value="INR">INR — Indian Rupee</option>
+                                    <option value="SGD">SGD — Singapore Dollar</option>
+                                    <option value="HKD">HKD — Hong Kong Dollar</option>
+                                    <option value="KRW">KRW — South Korean Won</option>
+                                    <option value="THB">THB — Thai Baht</option>
+                                    <option value="MYR">MYR — Malaysian Ringgit</option>
+                                    <option value="IDR">IDR — Indonesian Rupiah</option>
+                                    <option value="PHP">PHP — Philippine Peso</option>
+                                    <option value="AED">AED — UAE Dirham</option>
+                                    <option value="SAR">SAR — Saudi Riyal</option>
+                                    <option value="BRL">BRL — Brazilian Real</option>
+                                    <option value="MXN">MXN — Mexican Peso</option>
+                                    <option value="ZAR">ZAR — South African Rand</option>
+                                    <option value="TRY">TRY — Turkish Lira</option>
+                                    <option value="SEK">SEK — Swedish Krona</option>
+                                    <option value="NOK">NOK — Norwegian Krone</option>
+                                    <option value="DKK">DKK — Danish Krone</option>
+                                    <option value="NZD">NZD — New Zealand Dollar</option>
+                                    <option value="TWD">TWD — Taiwan Dollar</option>
+                                    <option value="ILS">ILS — Israeli Shekel</option>
+                                    <option value="KWD">KWD — Kuwaiti Dinar</option>
+                                    <option value="QAR">QAR — Qatari Riyal</option>
+                                    <option value="RUB">RUB — Russian Ruble</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="field toggle-field">
+                            <label class="toggle">
+                                <input type="checkbox" id="convertToggle">
+                                <span class="toggle-slider"></span>
+                                <span class="toggle-label">Convert to home currency</span>
+                            </label>
+                            <span class="field-hint">Enable to see the amount in the cardholder's home currency.</span>
+                        </div>
+
+                        <button type="submit" class="btn-primary" id="processBtn">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                            Process Transaction
+                        </button>
+                    </form>
+                </div>
+
+                <div class="result-card" id="resultCard">
+                    <div class="result-placeholder" id="resultPlaceholder">
+                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" opacity="0.3">
+                            <rect x="2" y="5" width="20" height="14" rx="2"/>
+                            <path d="M2 10h20"/>
+                        </svg>
+                        <p>Process a transaction to see results</p>
+                    </div>
+                    <div class="result-content hidden" id="resultContent"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ════════════════════════════════════════════════════════ -->
+        <!-- TAB: BIN Lookup                                         -->
+        <!-- ════════════════════════════════════════════════════════ -->
+        <section class="tab-panel" id="panelBinLookup">
+            <div class="panel-grid">
+                <div class="form-card">
+                    <h2 class="card-title">BIN Lookup</h2>
+                    <p class="card-desc">Look up card details by entering a card number. Identifies the issuing bank, country, and home currency.</p>
+
+                    <form id="binForm" autocomplete="off">
+                        <div class="field">
+                            <label for="binCardNumber">Card Number</label>
+                            <input type="text" id="binCardNumber" placeholder="4250 0100 0000 1234" maxlength="23" required>
+                        </div>
+                        <button type="submit" class="btn-primary" id="binLookupBtn">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                            Lookup BIN
+                        </button>
+                    </form>
+                </div>
+                <div class="result-card" id="binResultCard">
+                    <div class="result-placeholder" id="binResultPlaceholder">
+                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" opacity="0.3">
+                            <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+                        </svg>
+                        <p>Enter a card number to look up BIN details</p>
+                    </div>
+                    <div class="result-content hidden" id="binResultContent"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ════════════════════════════════════════════════════════ -->
+        <!-- TAB: Exchange Rates                                     -->
+        <!-- ════════════════════════════════════════════════════════ -->
+        <section class="tab-panel" id="panelExchange">
+            <div class="panel-grid">
+                <div class="form-card">
+                    <h2 class="card-title">Exchange Rate Calculator</h2>
+                    <p class="card-desc">Check live exchange rates between any two currencies, powered by Frankfurter API.</p>
+
+                    <form id="exchangeForm" autocomplete="off">
+                        <div class="field-row">
+                            <div class="field">
+                                <label for="fromCurrency">From Currency</label>
+                                <select id="fromCurrency" required>
+                                    <option value="USD" selected>USD</option>
+                                    <option value="EUR">EUR</option>
+                                    <option value="GBP">GBP</option>
+                                    <option value="INR">INR</option>
+                                    <option value="JPY">JPY</option>
+                                    <option value="AUD">AUD</option>
+                                    <option value="CAD">CAD</option>
+                                    <option value="CHF">CHF</option>
+                                    <option value="CNY">CNY</option>
+                                    <option value="SGD">SGD</option>
+                                    <option value="HKD">HKD</option>
+                                    <option value="AED">AED</option>
+                                    <option value="BRL">BRL</option>
+                                    <option value="MXN">MXN</option>
+                                    <option value="ZAR">ZAR</option>
+                                    <option value="KRW">KRW</option>
+                                    <option value="THB">THB</option>
+                                    <option value="SEK">SEK</option>
+                                    <option value="NOK">NOK</option>
+                                    <option value="DKK">DKK</option>
+                                </select>
+                            </div>
+                            <button type="button" class="swap-btn" id="swapCurrencies" title="Swap currencies">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>
+                            </button>
+                            <div class="field">
+                                <label for="toCurrency">To Currency</label>
+                                <select id="toCurrency" required>
+                                    <option value="USD">USD</option>
+                                    <option value="EUR" selected>EUR</option>
+                                    <option value="GBP">GBP</option>
+                                    <option value="INR">INR</option>
+                                    <option value="JPY">JPY</option>
+                                    <option value="AUD">AUD</option>
+                                    <option value="CAD">CAD</option>
+                                    <option value="CHF">CHF</option>
+                                    <option value="CNY">CNY</option>
+                                    <option value="SGD">SGD</option>
+                                    <option value="HKD">HKD</option>
+                                    <option value="AED">AED</option>
+                                    <option value="BRL">BRL</option>
+                                    <option value="MXN">MXN</option>
+                                    <option value="ZAR">ZAR</option>
+                                    <option value="KRW">KRW</option>
+                                    <option value="THB">THB</option>
+                                    <option value="SEK">SEK</option>
+                                    <option value="NOK">NOK</option>
+                                    <option value="DKK">DKK</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label for="exchangeAmount">Amount</label>
+                            <input type="number" id="exchangeAmount" placeholder="1000" step="0.01" min="0.01" value="100" required>
+                        </div>
+                        <button type="submit" class="btn-primary" id="exchangeBtn">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>
+                            Get Rate
+                        </button>
+                    </form>
+                </div>
+                <div class="result-card" id="exchangeResultCard">
+                    <div class="result-placeholder" id="exchangeResultPlaceholder">
+                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" opacity="0.3">
+                            <path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/>
+                        </svg>
+                        <p>Select currencies to check exchange rates</p>
+                    </div>
+                    <div class="result-content hidden" id="exchangeResultContent"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ════════════════════════════════════════════════════════ -->
+        <!-- TAB: API Docs                                           -->
+        <!-- ════════════════════════════════════════════════════════ -->
+        <section class="tab-panel" id="panelDocs">
+            <div class="docs-container">
+                <h2 class="card-title">API Documentation</h2>
+                <p class="card-desc" style="margin-bottom:2rem;">All endpoints are JSON-based. Base URL: <code>http://localhost:5050</code></p>
+
+                <!-- Endpoint 1 -->
+                <div class="endpoint-card">
+                    <div class="endpoint-header">
+                        <span class="method post">POST</span>
+                        <code class="endpoint-path">/api/v1/dcc/process</code>
+                        <span class="endpoint-desc">Process a DCC Transaction</span>
+                    </div>
+                    <div class="endpoint-body">
+                        <h4>Request Body</h4>
+                        <pre><code>{
+  "card_number": "4250010000001234",
+  "amount": 100.00,
+  "transaction_currency": "USD",
+  "convert_to_home": false
+}</code></pre>
+                        <h4>Parameters</h4>
+                        <table class="param-table">
+                            <thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+                            <tbody>
+                                <tr><td><code>card_number</code></td><td>string</td><td>✓</td><td>Full card number (13-19 digits)</td></tr>
+                                <tr><td><code>amount</code></td><td>number</td><td>✓</td><td>Transaction amount in local currency</td></tr>
+                                <tr><td><code>transaction_currency</code></td><td>string</td><td>✓</td><td>ISO 4217 code (e.g. "USD", "EUR")</td></tr>
+                                <tr><td><code>convert_to_home</code></td><td>boolean</td><td>✗</td><td>If true, convert to home currency</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Endpoint 2 -->
+                <div class="endpoint-card">
+                    <div class="endpoint-header">
+                        <span class="method post">POST</span>
+                        <code class="endpoint-path">/api/v1/dcc/bin-lookup</code>
+                        <span class="endpoint-desc">BIN Lookup</span>
+                    </div>
+                    <div class="endpoint-body">
+                        <h4>Request Body</h4>
+                        <pre><code>{
+  "card_number": "4250010000001234"
+}</code></pre>
+                    </div>
+                </div>
+
+                <!-- Endpoint 3 -->
+                <div class="endpoint-card">
+                    <div class="endpoint-header">
+                        <span class="method get">GET</span>
+                        <code class="endpoint-path">/api/v1/dcc/exchange-rate</code>
+                        <span class="endpoint-desc">Exchange Rate</span>
+                    </div>
+                    <div class="endpoint-body">
+                        <h4>Query Parameters</h4>
+                        <table class="param-table">
+                            <thead><tr><th>Param</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+                            <tbody>
+                                <tr><td><code>from</code></td><td>string</td><td>✓</td><td>Source currency code</td></tr>
+                                <tr><td><code>to</code></td><td>string</td><td>✓</td><td>Target currency code</td></tr>
+                                <tr><td><code>amount</code></td><td>number</td><td>✗</td><td>Amount to convert (default: 1)</td></tr>
+                            </tbody>
+                        </table>
+                        <h4>Example</h4>
+                        <pre><code>GET /api/v1/dcc/exchange-rate?from=USD&to=EUR&amount=100</code></pre>
+                    </div>
+                </div>
+
+                <!-- Endpoint 4 -->
+                <div class="endpoint-card">
+                    <div class="endpoint-header">
+                        <span class="method get">GET</span>
+                        <code class="endpoint-path">/api/v1/dcc/currencies</code>
+                        <span class="endpoint-desc">Supported Currencies</span>
+                    </div>
+                    <div class="endpoint-body">
+                        <p>Returns a list of all currencies supported by the exchange API.</p>
+                    </div>
+                </div>
+
+                <!-- Endpoint 5 -->
+                <div class="endpoint-card">
+                    <div class="endpoint-header">
+                        <span class="method get">GET</span>
+                        <code class="endpoint-path">/api/v1/dcc/stats</code>
+                        <span class="endpoint-desc">BIN Database Statistics</span>
+                    </div>
+                    <div class="endpoint-body">
+                        <p>Returns statistics about the loaded BIN database including total entries, brands, and countries covered.</p>
+                    </div>
+                </div>
+
+                <!-- Endpoint 6 -->
+                <div class="endpoint-card">
+                    <div class="endpoint-header">
+                        <span class="method get">GET</span>
+                        <code class="endpoint-path">/api/v1/health</code>
+                        <span class="endpoint-desc">Health Check</span>
+                    </div>
+                    <div class="endpoint-body">
+                        <p>Returns server health status and uptime.</p>
+                    </div>
+                </div>
+
+                <!-- Blocked Cards Info -->
+                <div class="info-card">
+                    <h3>⚠️ Blocked Card Types</h3>
+                    <p>The following card types are <strong>not supported</strong> for DCC:</p>
+                    <div class="blocked-list">
+                        <span class="blocked-tag">Maestro</span>
+                        <span class="blocked-tag">American Express (Amex)</span>
+                        <span class="blocked-tag">RuPay</span>
+                        <span class="blocked-tag">Prepaid Cards</span>
+                        <span class="blocked-tag">Diners Club</span>
+                    </div>
+                    <p style="margin-top:1rem; opacity:0.7;">Only <strong>Visa</strong> and <strong>Mastercard</strong> credit/debit cards are accepted.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ═══ Footer ═══ -->
+    <footer class="footer">
+        <p>DCC API v1.0.0 · Powered by <a href="https://frankfurter.dev" target="_blank" rel="noopener">Frankfurter API</a> · Built with Flask</p>
+    </footer>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
